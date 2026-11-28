@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SmartPay Mini</title>
+  <style>
+    :root { --ink:#172033; --muted:#667085; --blue:#2457d6; --bg:#f4f7fc; --line:#e6eaf2; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:Inter,system-ui,Segoe UI,Arial,sans-serif; background:var(--bg); color:var(--ink); }
+    header { background:#101b35; color:white; padding:22px max(20px,calc((100% - 1050px)/2)); display:flex; align-items:center; justify-content:space-between; gap:16px; }
+    .brand { font-weight:800; font-size:1.25rem; letter-spacing:.2px; }
+    .tag { color:#c8d5ff; font-size:.88rem; }
+    main { width:min(1050px, calc(100% - 32px)); margin:32px auto; }
+    .intro { margin-bottom:22px; }
+    .intro h1 { margin:0 0 6px; font-size:clamp(1.5rem,4vw,2rem); }
+    .intro p { color:var(--muted); margin:0; }
+    .grid { display:grid; grid-template-columns:1fr 1fr; gap:18px; align-items:start; }
+    .card { background:white; border:1px solid var(--line); border-radius:18px; padding:24px; box-shadow:0 8px 24px rgba(16,24,40,.045); }
+    .eyebrow { color:var(--muted); font-size:.82rem; font-weight:650; text-transform:uppercase; letter-spacing:.08em; }
+    .balance { font-size:clamp(2rem,6vw,2.8rem); font-weight:800; margin:10px 0 4px; letter-spacing:-1px; }
+    .owner { color:var(--muted); }
+    label { display:block; font-weight:650; margin:18px 0 8px; }
+    input { width:100%; padding:13px 14px; border:1px solid #cfd6e4; border-radius:10px; font:inherit; outline:none; }
+    input:focus { border-color:var(--blue); box-shadow:0 0 0 3px rgba(36,87,214,.12); }
+    button { border:0; border-radius:10px; padding:13px 17px; background:var(--blue); color:white; font:inherit; font-weight:700; cursor:pointer; }
+    button:hover { filter:brightness(.95); }
+    .actions { display:flex; gap:10px; flex-wrap:wrap; margin-top:14px; }
+    .secondary { background:#edf2ff; color:#2349a8; }
+    .message { margin-top:14px; padding:12px 14px; border-radius:10px; background:#f2f4f7; color:#344054; min-height:44px; }
+    .message.ok { background:#eaf8ef; color:#176b39; }
+    .message.bad { background:#fff0ed; color:#a33220; }
+    .history { margin-top:18px; }
+    .history h2 { font-size:1.08rem; margin:0 0 12px; }
+    .transaction { display:flex; justify-content:space-between; gap:12px; padding:12px 0; border-top:1px solid var(--line); font-size:.94rem; }
+    .status { color:var(--muted); font-size:.84rem; }
+    footer { text-align:center; color:var(--muted); font-size:.85rem; padding:24px 12px 34px; }
+    @media (max-width:700px) { header { align-items:flex-start; flex-direction:column; } main { margin:22px auto; } .grid { grid-template-columns:1fr; } .card { padding:19px; } }
+  </style>
+</head>
+<body>
+<header><div class="brand">◈ SmartPay Mini</div><div class="tag">Demo aplikasi e-wallet • Project Java OOP</div></header>
+<main>
+  <section class="intro"><h1>Dompet digital sederhana</h1><p>Coba transaksi dan lihat bagaimana validasi menjaga saldo tetap aman.</p></section>
+  <div class="grid">
+    <section class="card">
+      <div class="eyebrow">Saldo e-wallet</div>
+      <div class="balance" id="balance">Rp150.000</div>
+      <div class="owner">Pemilik akun: Ossa</div>
+      <div class="history">
+        <h2>Ringkasan transaksi</h2>
+        <div class="transaction"><span>Status terakhir</span><strong id="status">BELUM DIPROSES</strong></div>
+        <div class="transaction"><span>Aturan</span><span>Nominal &gt; 0 dan ≤ saldo</span></div>
+      </div>
+    </section>
+    <section class="card">
+      <div class="eyebrow">Pembayaran</div>
+      <label for="amount">Nominal pembayaran (Rp)</label>
+      <input id="amount" type="number" min="1" step="1" placeholder="Contoh: 50000">
+      <div class="actions">
+        <button id="pay">Bayar sekarang</button>
+        <button class="secondary" id="reset">Reset demo</button>
+      </div>
+      <div class="message" id="message" role="status">Masukkan nominal untuk mencoba transaksi.</div>
+    </section>
+  </div>
+  <section class="card history">
+    <h2>Riwayat transaksi</h2>
+    <div id="history"><div class="status">Belum ada transaksi.</div></div>
+  </section>
+</main>
+<footer>SmartPay Mini — validasi dahulu, ubah saldo setelah transaksi dinyatakan aman.</footer>
+<script>
+  const initialBalance = 150000;
+  let balance = initialBalance;
+  const $ = id => document.getElementById(id);
+  const rupiah = n => new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(n);
+  function addHistory(amount, status, detail) {
+    const row = document.createElement('div');
+    row.className = 'transaction';
+    const left = document.createElement('span');
+    left.textContent = `${rupiah(amount)} — ${detail}`;
+    const right = document.createElement('strong');
+    right.textContent = status;
+    row.append(left,right);
+    $('history').prepend(row);
+  }
+  $('pay').addEventListener('click', () => {
+    const amount = Number($('amount').value);
+    let message = '', ok = false;
+    if (!Number.isFinite(amount) || amount <= 0) {
+      message = 'Transaksi ditolak: nominal harus lebih besar dari 0.';
+    } else if (amount > balance) {
+      message = 'Transaksi ditolak: saldo tidak mencukupi.';
+    } else {
+      balance -= amount;
+      message = `Pembayaran berhasil sebesar ${rupiah(amount)}.`;
+      ok = true;
+    }
+    $('balance').textContent = rupiah(balance);
+    $('status').textContent = ok ? 'BERHASIL' : 'DITOLAK';
+    $('message').textContent = message;
+    $('message').className = 'message ' + (ok ? 'ok' : 'bad');
+    if (Number.isFinite(amount)) addHistory(amount, ok ? 'BERHASIL' : 'DITOLAK', message);
+  });
+  $('reset').addEventListener('click', () => {
+    balance = initialBalance;
+    $('balance').textContent = rupiah(balance);
+    $('status').textContent = 'BELUM DIPROSES';
+    $('message').textContent = 'Demo direset. Saldo kembali Rp150.000.';
+    $('message').className = 'message';
+    $('amount').value = '';
+    $('history').innerHTML = '<div class="status">Belum ada transaksi.</div>';
+  });
+</script>
+</body>
+</html>
